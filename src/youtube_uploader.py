@@ -10,23 +10,33 @@ class DriveStream(io.RawIOBase):
     Hỗ trợ seek() bằng cách mở lại connection với header Range, 
     giúp YouTube API có thể tải lại chunk nếu gặp lỗi mạng.
     """
-    def __init__(self, file_id, file_size, token):
+    def __init__(self, file_id, file_size, creds):
         self.file_id = file_id
         self.file_size = int(file_size)
-        self.token = token
+        self.creds = creds
         self._pos = 0
         self.url = f"https://www.googleapis.com/drive/v3/files/{self.file_id}?alt=media"
         self.response = None
         self._open_stream()
 
     def _open_stream(self, start=0):
+        from google.auth.transport.requests import Request
         if self.response:
             self.response.close()
-        headers = {"Authorization": f"Bearer {self.token}"}
+            
+        # Tự động refresh token nếu hết hạn (thường sau 1 tiếng)
+        if not self.creds.valid or self.creds.expired:
+            self.creds.refresh(Request())
+            
+        headers = {"Authorization": f"Bearer {self.creds.token}"}
         if start > 0:
             headers["Range"] = f"bytes={start}-"
         # Thêm timeout (60 giây) để tránh bị treo vĩnh viễn
         self.response = requests.get(self.url, headers=headers, stream=True, timeout=60)
+        
+        if self.response.status_code >= 400:
+            raise Exception(f"Lỗi từ Google Drive: HTTP {self.response.status_code} - {self.response.text}")
+            
         self.raw = self.response.raw
 
     def read(self, size=-1):
@@ -157,7 +167,7 @@ def upload_video_to_youtube(drive_service, youtube_service, creds, file_metadata
         raise ValueError("File có dung lượng = 0. Không thể upload.")
 
     # Tạo stream object
-    stream = DriveStream(file_id, file_size, creds.token)
+    stream = DriveStream(file_id, file_size, creds)
     
     body = {
         'snippet': {

@@ -243,6 +243,10 @@ class App(ctk.CTk):
                         )
                         self.append_batch_log(f"   ➜ Hoàn tất! Video ID: {vid_id}")
                     except Exception as vid_err:
+                        import traceback
+                        err_str = traceback.format_exc()
+                        with open("error_debug.txt", "a", encoding="utf-8") as f:
+                            f.write(f"\n--- ERROR ON {title} ---\n{err_str}\n")
                         self.append_batch_log(f"   ❌ LỖI (Bỏ qua video này): {str(vid_err)}")
                         continue
                         
