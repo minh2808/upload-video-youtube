@@ -102,15 +102,24 @@ class App(ctk.CTk):
         self.batch_btn.grid(row=3, column=0, columnspan=2, pady=10)
 
     def append_batch_log(self, text):
+        self.after(0, self._append_batch_log, text)
+        
+    def _append_batch_log(self, text):
         self.batch_log_box.configure(state="normal")
         self.batch_log_box.insert("end", text + "\n")
         self.batch_log_box.see("end")
         self.batch_log_box.configure(state="disabled")
 
     def update_status(self, text, color="white"):
+        self.after(0, self._update_status, text, color)
+        
+    def _update_status(self, text, color):
         self.status_lbl.configure(text=text, text_color=color)
 
     def update_progress(self, percent):
+        self.after(0, self._update_progress, percent)
+        
+    def _update_progress(self, percent):
         self.progress_bar.set(percent / 100)
 
     def authenticate_google(self):
@@ -165,13 +174,13 @@ class App(ctk.CTk):
                     progress_callback=self.update_progress
                 )
                 self.update_status(f"Hoàn tất! YouTube Video ID: {vid_id}", "green")
-                messagebox.showinfo("Thành công", f"Đã upload xong video!\nVideo ID: {vid_id}")
+                self.after(0, lambda: messagebox.showinfo("Thành công", f"Đã upload xong video!\nVideo ID: {vid_id}"))
             except Exception as e:
                 self.update_status("Lỗi trong quá trình upload.", "red")
-                messagebox.showerror("Lỗi", str(e))
+                self.after(0, lambda e=e: messagebox.showerror("Lỗi", str(e)))
             finally:
                 self.is_uploading = False
-                self.single_btn.configure(state="normal")
+                self.after(0, lambda: self.single_btn.configure(state="normal"))
                 
         threading.Thread(target=run, daemon=True).start()
 
@@ -224,14 +233,14 @@ class App(ctk.CTk):
                     self.append_batch_log(f"   ➜ Hoàn tất! Video ID: {vid_id}")
                     
                 self.update_status("Hoàn thành quá trình upload hàng loạt!", "green")
-                messagebox.showinfo("Thành công", f"Đã upload thành công {len(videos)} video!")
+                self.after(0, lambda: messagebox.showinfo("Thành công", f"Đã upload thành công {len(videos)} video!"))
             except Exception as e:
                 self.append_batch_log(f"❌ LỖI: {str(e)}")
                 self.update_status("Đã xảy ra lỗi trong quá trình upload hàng loạt.", "red")
-                messagebox.showerror("Lỗi", str(e))
+                self.after(0, lambda e=e: messagebox.showerror("Lỗi", str(e)))
             finally:
                 self.is_uploading = False
-                self.batch_btn.configure(state="normal")
+                self.after(0, lambda: self.batch_btn.configure(state="normal"))
 
         threading.Thread(target=run, daemon=True).start()
 
