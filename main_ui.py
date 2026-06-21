@@ -225,13 +225,17 @@ class App(ctk.CTk):
                     self.update_status(f"Đang upload {index}/{len(videos)}...", "yellow")
                     self.update_progress(0)
                     
-                    vid_id = upload_video_to_youtube(
-                        self.drive_service, self.youtube_service, self.creds,
-                        meta, title, "", [], privacy,
-                        progress_callback=self.update_progress
-                    )
-                    self.append_batch_log(f"   ➜ Hoàn tất! Video ID: {vid_id}")
-                    
+                    try:
+                        vid_id = upload_video_to_youtube(
+                            self.drive_service, self.youtube_service, self.creds,
+                            meta, title, "", [], privacy,
+                            progress_callback=self.update_progress
+                        )
+                        self.append_batch_log(f"   ➜ Hoàn tất! Video ID: {vid_id}")
+                    except Exception as vid_err:
+                        self.append_batch_log(f"   ❌ LỖI (Bỏ qua video này): {str(vid_err)}")
+                        continue
+                        
                 self.update_status("Hoàn thành quá trình upload hàng loạt!", "green")
                 self.after(0, lambda: messagebox.showinfo("Thành công", f"Đã upload thành công {len(videos)} video!"))
             except Exception as e:

@@ -25,13 +25,26 @@ class DriveStream(io.RawIOBase):
         headers = {"Authorization": f"Bearer {self.token}"}
         if start > 0:
             headers["Range"] = f"bytes={start}-"
-        self.response = requests.get(self.url, headers=headers, stream=True)
+        # Thêm timeout (60 giây) để tránh bị treo vĩnh viễn
+        self.response = requests.get(self.url, headers=headers, stream=True, timeout=60)
         self.raw = self.response.raw
 
     def read(self, size=-1):
-        data = self.raw.read(size)
-        self._pos += len(data)
-        return data
+        import time
+        max_retries = 5
+        retries = 0
+        while retries < max_retries:
+            try:
+                data = self.raw.read(size)
+                self._pos += len(data)
+                return data
+            except Exception as e:
+                retries += 1
+                if retries >= max_retries:
+                    raise Exception(f"Không thể đọc luồng mạng từ Google Drive sau nhiều lần thử lại: {e}")
+                print(f"Mạng chập chờn (Lần {retries}), đang tự động kết nối lại...")
+                time.sleep(2)
+                self._open_stream(start=self._pos)
 
     def tell(self):
         return self._pos
@@ -105,11 +118,19 @@ def upload_video_to_youtube(drive_service, youtube_service, creds, file_metadata
     """
     Upload 1 video từ Drive lên YouTube bằng cơ chế Streaming chunk-by-chunk.
     """
+    mime_type = file_metadata.get('mimeType', '')
+    if mime_type == 'application/vnd.google-apps.folder':
+        raise ValueError("Link bạn dán là Thư mục. Vui lòng chuyển sang Tab 'Upload Thư Mục (Batch)'.")
+    if mime_type == 'application/vnd.google-apps.shortcut':
+        raise ValueError("Link bạn dán là Shortcut. Vui lòng copy link của File Video gốc.")
+    if 'video' not in mime_type.lower():
+        raise ValueError(f"File này không phải là Video (Định dạng: {mime_type}).")
+
     file_id = file_metadata['id']
     file_size = int(file_metadata.get('size', 0))
     
     if file_size == 0:
-        raise ValueError("File size is 0. Không thể upload.")
+        raise ValueError("File có dung lượng = 0. Không thể upload.")
 
     # Tạo stream object
     stream = DriveStream(file_id, file_size, creds.token)
