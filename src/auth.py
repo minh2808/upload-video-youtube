@@ -4,10 +4,11 @@ from google_auth_oauthlib.flow import InstalledAppFlow
 from google.auth.transport.requests import Request
 from googleapiclient.discovery import build
 
-# Quyền truy cập: Chỉ đọc trên Google Drive và quyền tải lên trên YouTube
+# Quyền truy cập: Đọc Drive, Tải lên YouTube, và Đọc thông tin kênh YouTube
 SCOPES = [
     'https://www.googleapis.com/auth/drive.readonly',
-    'https://www.googleapis.com/auth/youtube.upload'
+    'https://www.googleapis.com/auth/youtube.upload',
+    'https://www.googleapis.com/auth/youtube.readonly'
 ]
 
 def get_authenticated_services():

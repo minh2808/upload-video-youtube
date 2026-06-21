@@ -24,6 +24,14 @@ class DriveStream(io.RawIOBase):
         if self.response:
             self.response.close()
             
+        if start >= self.file_size:
+            # Nếu vị trí start bằng hoặc vượt quá kích thước file, nghĩa là đã đến cuối file (EOF).
+            # Không cần gọi mạng nữa, chỉ trả về rỗng.
+            import io
+            self.response = None
+            self.raw = io.BytesIO(b"")
+            return
+            
         # Tự động refresh token nếu hết hạn (thường sau 1 tiếng)
         if not self.creds.valid or self.creds.expired:
             self.creds.refresh(Request())
