@@ -6,7 +6,8 @@ from src.youtube_uploader import (
     extract_drive_id, 
     get_drive_file_metadata, 
     get_videos_in_folder, 
-    upload_video_to_youtube
+    upload_video_to_youtube,
+    get_recently_uploaded_titles
 )
 
 ctk.set_appearance_mode("Dark")
@@ -219,8 +220,17 @@ class App(ctk.CTk):
                 
                 self.append_batch_log(f"✅ Tìm thấy {len(videos)} video. Bắt đầu xử lý...")
                 
+                self.update_status("Đang kiểm tra lịch sử YouTube để tránh trùng lặp...", "yellow")
+                self.append_batch_log("🔍 Đang kiểm tra lịch sử YouTube (Bỏ qua video đã upload)...")
+                uploaded_titles = get_recently_uploaded_titles(self.youtube_service)
+                
                 for index, meta in enumerate(videos, 1):
                     title = meta.get('name', f"Video {index}")
+                    
+                    if title in uploaded_titles:
+                        self.append_batch_log(f"[{index}/{len(videos)}] Đã có trên kênh: {title} ➔ BỎ QUA")
+                        continue
+                        
                     self.append_batch_log(f"[{index}/{len(videos)}] Đang upload: {title}...")
                     self.update_status(f"Đang upload {index}/{len(videos)}...", "yellow")
                     self.update_progress(0)

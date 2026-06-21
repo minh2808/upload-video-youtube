@@ -114,6 +114,30 @@ def get_videos_in_folder(drive_service, folder_id):
             break
     return videos
 
+def get_recently_uploaded_titles(youtube_service):
+    """Lấy danh sách (set) tiêu đề các video đã upload (50 video gần nhất) trên kênh"""
+    titles = set()
+    try:
+        channels_response = youtube_service.channels().list(
+            mine=True,
+            part='contentDetails'
+        ).execute()
+        
+        for channel in channels_response.get('items', []):
+            uploads_list_id = channel['contentDetails']['relatedPlaylists']['uploads']
+            
+            request = youtube_service.playlistItems().list(
+                playlistId=uploads_list_id,
+                part='snippet',
+                maxResults=50
+            )
+            response = request.execute()
+            for item in response.get('items', []):
+                titles.add(item['snippet']['title'])
+    except Exception as e:
+        print(f"Không thể kiểm tra lịch sử YouTube: {e}")
+    return titles
+
 def upload_video_to_youtube(drive_service, youtube_service, creds, file_metadata, title, description, tags, privacy_status, progress_callback):
     """
     Upload 1 video từ Drive lên YouTube bằng cơ chế Streaming chunk-by-chunk.
